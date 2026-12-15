@@ -6,9 +6,12 @@ from datetime import datetime
 TOKEN = os.getenv('BOT_TOKEN')
 CHAT_ID = os.getenv('CHAT_ID')
 def get_data(symbol):
-    url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1h&limit=100"
+    url = f"https://api.bybit.com/v5/market/kline?category=spot&symbol={symbol}&interval=60&limit=100"
     r = requests.get(url, timeout=20).json()
-    return [float(x[4]) for x in r]
+    data = r['result']['list']
+    closes = [float(x[4]) for x in data]
+    closes.reverse()
+    return closes
 def make_chart(symbol, closes):
     plt.figure(figsize=(8,4))
     plt.plot(closes, color='#00ff88', linewidth=2)
