@@ -1,0 +1,46 @@
+# B9 - CLOUD VERSION - GitHub Actions
+import os, io, requests, yfinance as yf, pandas as pd, numpy as np
+import mplfinance as mpf
+from datetime import datetime, timezone
+
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
+CHAT_ID = os.environ.get("CHAT_ID", "")
+
+SYMBOLS = {
+    "BTC": "BTC-USD",
+    "ETH": "ETH-USD",
+    "SOL": "SOL-USD",
+    "XRP": "XRP-USD",
+}
+
+def send_text(msg):
+    if not TELEGRAM_TOKEN or not CHAT_ID:
+        print("Missing token/chat_id, skipping send")
+        print(msg)
+        return
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    requests.post(url, data={"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}, timeout=20)
+
+def send_photo(buf, caption):
+    if not TELEGRAM_TOKEN or not CHAT_ID:
+        print("Missing token, skipping photo")
+        return
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendPhoto"
+    files = {"photo": ("chart.png", buf)}
+    data = {"chat_id": CHAT_ID, "caption": caption, "parse_mode": "Markdown"}
+    requests.post(url, files=files, data=data, timeout=30)
+
+def analyze(symbol, ticker):
+    df = yf.download(ticker, period="7d", interval="1h", progress=False, auto_adjust=True)
+    if df is None or len(df) < 50:
+        return None
+    if hasattr(df.columns, "get_level_values"):
+        try:
+            df.columns = df.columns.get_level_values(0)
+        except:
+            pass
+    df = df.rename(columns={"Open": "Open", "High": "High", "Low": "Low", "Close": "Close", "Volume": "Volume"})
+    close = df["Close"].astype(float)
+    vol = df["Volume"].astype(float)
+    price = float(close.iloc[-1])
+    chg_24h = float((close.iloc[-1] / close.iloc
