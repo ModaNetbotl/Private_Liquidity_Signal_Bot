@@ -6,12 +6,10 @@ from datetime import datetime
 TOKEN = os.getenv('BOT_TOKEN')
 CHAT_ID = os.getenv('CHAT_ID')
 def get_data(symbol):
-    url = f"https://api.bybit.com/v5/market/kline?category=spot&symbol={symbol}&interval=60&limit=100"
+    coin = symbol.replace("USDT", "") + "-USD"
+    url = f"https://api.exchange.coinbase.com/products/{coin}/candles?granularity=3600&limit=100"
     r = requests.get(url, timeout=20).json()
-    data = r['result']['list']
-    closes = [float(x[4]) for x in data]
-    closes.reverse()
-    return closes
+    closes = [float(x[4]) for x in r]
     closes.reverse()
     return closes
 def make_chart(symbol, closes):
