@@ -12,6 +12,8 @@ def get_data(symbol):
     closes = [float(x[4]) for x in data]
     closes.reverse()
     return closes
+    closes.reverse()
+    return closes
 def make_chart(symbol, closes):
     plt.figure(figsize=(8,4))
     plt.plot(closes, color='#00ff88', linewidth=2)
