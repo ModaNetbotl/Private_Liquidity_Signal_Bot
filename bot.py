@@ -1,5 +1,4 @@
 import os, requests
-matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import io
 from datetime import datetime
