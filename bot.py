@@ -1,50 +1,33 @@
-import os, requests
-import matplotlib.pyplot as plt
-import io
+import os
+import requests
 from datetime import datetime
-TOKEN = os.getenv('BOT_TOKEN')
-CHAT_ID = os.getenv('CHAT_ID')
-def get_data(symbol):
-    coin = symbol.replace("USDT", "") + "-USD"
-    url = f"https://api.exchange.coinbase.com/products/{coin}/candles?granularity=3600&limit=100"
-    r = requests.get(url, timeout=20).json()
-    closes = [float(x[4]) for x in r]
-    closes.reverse()
-    return closes
-def make_chart(symbol, closes):
-    plt.figure(figsize=(8,4))
-    plt.plot(closes, color='#00ff88', linewidth=2)
-    plt.title(f"{symbol} - 1H", color='white')
-    plt.grid(True, alpha=0.3)
-    plt.gca().set_facecolor('#111111')
-    plt.gcf().set_facecolor('#111111')
-    plt.tick_params(colors='white')
-    buf = io.BytesIO()
-    plt.savefig(buf, format='png', bbox_inches='tight')
-    plt.close()
-    buf.seek(0)
-    return buf
-def send_photo(buf, caption):
-    url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
-    files = {'photo': ('chart.png', buf)}
-    data = {'chat_id': CHAT_ID, 'caption': caption, 'parse_mode': 'HTML'}
-    print(requests.post(url, files=files, data=data, timeout=30).text)
-def send_msg(text):
+
+# Get token from either name - works with both
+TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_TOKEN")
+CHAT_ID = os.getenv("CHAT_ID")
+
+def send_telegram(message):
+    if not TOKEN or not CHAT_ID:
+        print("Missing TOKEN or CHAT_ID")
+        return False
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    print(requests.post(url, json={'chat_id': CHAT_ID, 'text': text, 'parse_mode': 'HTML'}, timeout=20).text)
-pairs = [('BTCUSDT','BTC'), ('ETHUSDT','ETH'), ('SOLUSDT','SOL'), ('XRPUSDT','XRP')]
-msg = f"<b>🔥 PRIVATE LIQUIDITY SIGNAL</b>\n🕐 {datetime.now().strftime('%Y-%m-%d %H:%M UTC')}\n\n"
-for sym, name in pairs:
+    r = requests.post(url, json={"chat_id": CHAT_ID, "text": message}, timeout=20)
+    print("Telegram:", r.status_code, r.text[:200])
+    return r.status_code == 200
+
+def main():
+    # Get BTC price - free, no API key needed
     try:
-        closes = get_data(sym)
-        price = closes[-1]
-        change = (closes[-1]-closes[-24])/closes[-24]*100 if len(closes)>=24 else 0
-        bias = "🟢 LONG" if change > 0 else "🔴 SHORT"
-        msg += f"<b>{name}:</b> ${price:,.2f} ({change:+.2f}%) {bias}\n"
-        send_photo(make_chart(sym, closes), f"<b>{name} ${price:,.2f}</b> | 24h {change:+.2f}% | {bias}")
+        r = requests.get("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", timeout=15)
+        price = float(r.json()["price"])
     except Exception as e:
-        print(f"Error {sym}: {e}")
-        msg += f"<b>{name}:</b> Error\n"
-msg += "\n⚠️ Not financial advice. Manage risk."
-send_msg(msg)
-print("B9 Check Done")
+        print("Price fetch failed:", e)
+        price = 0
+
+    now = datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+    msg = f"📊 Private Liquidity Signal Bot\n\nTime: {now}\nBTC/USDT: ${price:,.2f}\n\nBot is live and running ✅\nNext check in 30 mins."
+    ok = send_telegram(msg)
+    print("ok:", ok)
+
+if __name__ == "__main__":
+    main()
