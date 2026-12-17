@@ -3,7 +3,7 @@ import requests
 from datetime import datetime
 
 # Get token from either name - works with both
-TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_TOKEN")
+`print("TOKEN len:", len(TOKEN) if TOKEN else 0, "starts with:", TOKEN[:5] if TOKEN else "NONE")`
 CHAT_ID = os.getenv("CHAT_ID")
 
 def send_telegram(message):
