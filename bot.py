@@ -16,10 +16,10 @@ def send_telegram(message):
     return r.status_code == 200
 
 def main():
-    # Get BTC price - free, no API key needed
+    # Get BTC price from CoinGecko - works everywhere, no API key needed
     try:
-        r = requests.get("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", timeout=15)
-        price = float(r.json()["price"])
+        r = requests.get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", timeout=15)
+        price = float(r.json()["bitcoin"]["usd"])
     except Exception as e:
         print("Price fetch failed:", e)
         price = 0
