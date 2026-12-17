@@ -1,6 +1,5 @@
-name: Trading Bot
-
 on:
+  push:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
